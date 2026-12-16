@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+:root {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --gal-bone: #f5f4f1;
+  --gal-stone: #e9e7e2;
+  --gal-white: #fbfaf8;
+  --gal-jet: #111110;
+  --gal-dusty: #22211f;
+  --gal-muted: #5b5852;
+  --gal-moss: #3d4b3f;
+  --gal-border: #dad7d0;
+  --gal-border-dark: #353431;
+}
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  background-color: var(--gal-bone);
+  color: var(--gal-jet);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+.font-display {
+  font-family: var(--font-display), Georgia, serif;
+}
+
+.font-mono-spec {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gal-jet);
+  outline-offset: 2px;
+}
+
+.dark-band :focus-visible {
+  outline-color: var(--gal-bone);
+}
