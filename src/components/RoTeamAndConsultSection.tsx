@@ -8,6 +8,7 @@ import type { InquiryProjectType, TeamGroupRecord } from "@/lib/types";
 interface RoTeamAndConsultSectionProps {
   teamDisciplines: TeamGroupRecord[];
   databaseMode: "mongodb" | "fallback";
+  materialNames: string[];
   attachedTopics: string[];
   onRemoveTopic: (label: string) => void;
   onClearTopics: () => void;
@@ -21,6 +22,13 @@ const PROJECT_TYPES: InquiryProjectType[] = [
   "Materials & Iron Fabrication",
 ];
 
+const BUDGET_BANDS = [
+  "₹1 Cr – ₹5 Cr",
+  "₹5 Cr – ₹25 Cr",
+  "₹25 Cr+ Landmark / Campus",
+  "Materials & Iron Fabrication Supply",
+];
+
 const TEAM_IMAGES = [
   "/images/team-studio.jpg",
   "/images/milestone-campus.jpg",
@@ -31,66 +39,85 @@ const TEAM_IMAGES = [
 export function RoTeamAndConsultSection({
   teamDisciplines,
   databaseMode,
+  materialNames,
   attachedTopics,
   onRemoveTopic,
   onClearTopics,
 }: RoTeamAndConsultSectionProps) {
-  const [name, setName] = useState("");
+  const [clientName, setClientName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [location, setLocation] = useState("");
+  const [cityOrRegion, setCityOrRegion] = useState("");
   const [projectType, setProjectType] = useState<InquiryProjectType>("Residential Mansion");
-  const [message, setMessage] = useState("");
+  const [estimatedBudgetBand, setEstimatedBudgetBand] = useState<string>(BUDGET_BANDS[0] ?? "₹1 Cr – ₹5 Cr");
+  const [projectBrief, setProjectBrief] = useState("");
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [feedback, setFeedback] = useState<string>("");
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!name.trim() || !phone.trim() || !message.trim()) {
+    if (
+      clientName.trim().length < 2 ||
+      !email.trim() ||
+      phone.trim().length < 7 ||
+      cityOrRegion.trim().length < 2 ||
+      projectBrief.trim().length < 10
+    ) {
       setStatus("error");
-      setFeedback("Please provide your name, phone number, and brief requirements.");
+      setFeedback(
+        "Please provide name (2+ chars), valid email, phone (7+ digits), site city/region, and a brief of at least 10 characters."
+      );
       return;
     }
 
     setStatus("submitting");
     setFeedback("");
 
-    const compiledBrief =
-      attachedTopics.length > 0
-        ? `${message.trim()}\n\nSelected Work Formats & Materials: ${attachedTopics.join(", ")}`
-        : message.trim();
+    const selectedMaterials = attachedTopics.filter((item) => materialNames.includes(item));
+    const selectedSectors = attachedTopics.filter((item) => !materialNames.includes(item));
 
     try {
       const response = await fetch(`${getPublicApiBaseUrl()}/api/inquiries`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: name.trim(),
+          clientName: clientName.trim(),
           email: email.trim(),
           phone: phone.trim(),
-          location: location.trim(),
+          cityOrRegion: cityOrRegion.trim(),
           projectType,
-          interestedSectors: attachedTopics,
-          message: compiledBrief,
+          selectedSectors,
+          selectedMaterials,
+          estimatedBudgetBand,
+          projectBrief: projectBrief.trim(),
         }),
       });
 
       const payload = await response.json().catch(() => null);
-      if (!response.ok || !payload?.ok) {
-        throw new Error(payload?.message ?? "Unable to save inquiry right now.");
+      if (!response.ok || !payload?.receipt) {
+        const firstFieldMsg = payload?.fieldErrors
+          ? Object.values(payload.fieldErrors).flat().find(Boolean)
+          : null;
+        throw new Error(
+          typeof firstFieldMsg === "string"
+            ? firstFieldMsg
+            : payload?.error ?? "Unable to save inquiry right now."
+        );
       }
 
       setStatus("success");
+      const modeNote =
+        payload.receipt.storageMode === "mongodb"
+          ? "saved directly to Hariom MongoDB ledger"
+          : "logged by Hariom studio backend";
       setFeedback(
-        payload.persistedTo === "mongodb"
-          ? "Consultation dossier saved directly to Hariom MongoDB ledger. Our lead architects will contact you shortly."
-          : "Consultation dossier received and logged by Hariom studio backend. Our lead team will respond shortly."
+        `Consultation dossier ${payload.receipt.referenceCode} ${modeNote}. Our lead architects will reach out shortly.`
       );
-      setName("");
+      setClientName("");
       setEmail("");
       setPhone("");
-      setLocation("");
-      setMessage("");
+      setCityOrRegion("");
+      setProjectBrief("");
       onClearTopics();
     } catch (err) {
       setStatus("error");
@@ -163,7 +190,7 @@ export function RoTeamAndConsultSection({
         </div>
       </section>
 
-      {/* Consultation & Regional Commitment Banner + Live Form — Modeled on r-o.com rounded dark/crimson pre-footer band */}
+      {/* Consultation & Regional Commitment Banner + Live Form */}
       <section id="consultation" className="bg-[var(--ro-offwhite)] pt-10 text-[var(--ro-dark)]">
         <div className="ro-container">
           <div className="rounded-t-2xl bg-[var(--ro-dark)] px-6 py-12 text-white shadow-xl sm:px-10 lg:px-14 lg:py-16">
@@ -226,7 +253,7 @@ export function RoTeamAndConsultSection({
                 ) : null}
               </div>
 
-              {/* Right Column: Validated Consultation Form */}
+              {/* Right Column: Validated Consultation Form aligned with backend createInquirySchema */}
               <form onSubmit={handleSubmit} className="space-y-4 lg:col-span-7">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
@@ -240,8 +267,9 @@ export function RoTeamAndConsultSection({
                       id="hariom-client-name"
                       type="text"
                       required
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      minLength={2}
+                      value={clientName}
+                      onChange={(e) => setClientName(e.target.value)}
                       placeholder="Raghavendra Singh"
                       className="mt-1.5 w-full border border-white/20 bg-[var(--ro-dark-offset)] px-4 py-3 text-sm text-white placeholder:text-white/40 focus:border-[var(--ro-crimson)]"
                     />
@@ -257,6 +285,7 @@ export function RoTeamAndConsultSection({
                       id="hariom-client-phone"
                       type="tel"
                       required
+                      minLength={7}
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+91 98290 00000"
@@ -271,11 +300,12 @@ export function RoTeamAndConsultSection({
                       htmlFor="hariom-client-email"
                       className="block font-mono-spec text-xs uppercase tracking-wider text-white/80"
                     >
-                      Email Address
+                      Email Address *
                     </label>
                     <input
                       id="hariom-client-email"
                       type="email"
+                      required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="client@organization.in"
@@ -287,38 +317,62 @@ export function RoTeamAndConsultSection({
                       htmlFor="hariom-client-location"
                       className="block font-mono-spec text-xs uppercase tracking-wider text-white/80"
                     >
-                      Site Location / City
+                      Site City / Region *
                     </label>
                     <input
                       id="hariom-client-location"
                       type="text"
-                      value={location}
-                      onChange={(e) => setLocation(e.target.value)}
+                      required
+                      minLength={2}
+                      value={cityOrRegion}
+                      onChange={(e) => setCityOrRegion(e.target.value)}
                       placeholder="Jaipur / Udaipur / Delhi NCR"
                       className="mt-1.5 w-full border border-white/20 bg-[var(--ro-dark-offset)] px-4 py-3 text-sm text-white placeholder:text-white/40 focus:border-[var(--ro-crimson)]"
                     />
                   </div>
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="hariom-project-type"
-                    className="block font-mono-spec text-xs uppercase tracking-wider text-white/80"
-                  >
-                    Project Format
-                  </label>
-                  <select
-                    id="hariom-project-type"
-                    value={projectType}
-                    onChange={(e) => setProjectType(e.target.value as InquiryProjectType)}
-                    className="mt-1.5 w-full border border-white/20 bg-[var(--ro-dark-offset)] px-4 py-3 text-sm text-white focus:border-[var(--ro-crimson)]"
-                  >
-                    {PROJECT_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
-                      </option>
-                    ))}
-                  </select>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="hariom-project-type"
+                      className="block font-mono-spec text-xs uppercase tracking-wider text-white/80"
+                    >
+                      Project Format
+                    </label>
+                    <select
+                      id="hariom-project-type"
+                      value={projectType}
+                      onChange={(e) => setProjectType(e.target.value as InquiryProjectType)}
+                      className="mt-1.5 w-full border border-white/20 bg-[var(--ro-dark-offset)] px-4 py-3 text-sm text-white focus:border-[var(--ro-crimson)]"
+                    >
+                      {PROJECT_TYPES.map((type) => (
+                        <option key={type} value={type}>
+                          {type}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="hariom-budget-band"
+                      className="block font-mono-spec text-xs uppercase tracking-wider text-white/80"
+                    >
+                      Estimated Scale
+                    </label>
+                    <select
+                      id="hariom-budget-band"
+                      value={estimatedBudgetBand}
+                      onChange={(e) => setEstimatedBudgetBand(e.target.value)}
+                      className="mt-1.5 w-full border border-white/20 bg-[var(--ro-dark-offset)] px-4 py-3 text-sm text-white focus:border-[var(--ro-crimson)]"
+                    >
+                      {BUDGET_BANDS.map((band) => (
+                        <option key={band} value={band}>
+                          {band}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
                 <div>
@@ -332,8 +386,9 @@ export function RoTeamAndConsultSection({
                     id="hariom-project-message"
                     rows={4}
                     required
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
+                    minLength={10}
+                    value={projectBrief}
+                    onChange={(e) => setProjectBrief(e.target.value)}
                     placeholder="Share plot size, target climate conditions, desired architectural style, or custom stone/ironwork details..."
                     className="mt-1.5 w-full border border-white/20 bg-[var(--ro-dark-offset)] px-4 py-3 text-sm text-white placeholder:text-white/40 focus:border-[var(--ro-crimson)]"
                   />

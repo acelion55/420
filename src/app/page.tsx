@@ -1,17 +1,10 @@
-import { fetchCatalogServer } from "@/lib/api";
-import { HariomClientExperience } from "@/components/HariomClientExperience";
+import { MotionShell } from "@/components/MotionShell";
+import { GroupHomeClient } from "@/components/GroupHomeClient";
 
-export const dynamic = "force-dynamic";
-
-export default async function HomePage() {
-  const catalog = await fetchCatalogServer();
-
+export default function HomePage() {
   return (
-    <HariomClientExperience
-      workSectors={catalog.workSectors}
-      materials={catalog.materials}
-      teamDisciplines={catalog.teamDisciplines}
-      databaseMode={catalog.database.mode}
-    />
+    <MotionShell transparentHeader>
+      <GroupHomeClient />
+    </MotionShell>
   );
 }

@@ -191,6 +191,7 @@ export function HariomClientExperience({
           <RoTeamAndConsultSection
             teamDisciplines={teamDisciplines}
             databaseMode={databaseMode}
+            materialNames={materials.map((m) => m.name)}
             attachedTopics={attachedTopics}
             onRemoveTopic={handleRemoveTopic}
             onClearTopics={handleClearTopics}

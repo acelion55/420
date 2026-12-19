@@ -10,9 +10,9 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Hariom Constructions | Building the Future with Nature",
+  title: "Hari Om Group | From Vision to Reality — Design. Develop. Supply. Build.",
   description:
-    "Established in 2012. First major milestone: Manipal University, Jaipur. 300+ projects completed and ₹200+ Crore execution value across residential mansions, commercial destinations, and engineered materials.",
+    "Three independent divisions united under one vision: Hari Om Construction & Material Suppliers, Hari Om Construction Architects, and The Dusk.",
 };
 
 export default function RootLayout({
